@@ -190,7 +190,7 @@ android {
     dynamicFeatures += setOf(":mosh")
 
     defaultConfig {
-        applicationId = "org.connectbot"
+        applicationId = "org.connectbot.forkbyfox"
 
         minSdk =
             libs.versions.minSdk
