@@ -37,13 +37,6 @@ interface HostDao {
     fun observeAll(): Flow<List<Host>>
 
     /**
-     * Observe all hosts, ordered by color then nickname.
-     * Used for color-grouped host list display.
-     */
-    @Query("SELECT * FROM hosts ORDER BY color, nickname ASC")
-    fun observeAllSortedByColor(): Flow<List<Host>>
-
-    /**
      * Observe a single host by ID.
      */
     @Query("SELECT * FROM hosts WHERE id = :hostId")
@@ -60,12 +53,6 @@ interface HostDao {
      */
     @Query("SELECT * FROM hosts ORDER BY nickname ASC")
     suspend fun getAll(): List<Host>
-
-    /**
-     * Get all hosts sorted by color.
-     */
-    @Query("SELECT * FROM hosts ORDER BY color, nickname ASC")
-    suspend fun getAllSortedByColor(): List<Host>
 
     /**
      * Insert a new host.

@@ -17,9 +17,11 @@
 
 package org.connectbot.ui.common
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import org.connectbot.R
+import org.connectbot.util.HostColors
 
 /**
  * Color data for visual identification of hosts/profiles.
@@ -32,23 +34,35 @@ data class ColorOption(val englishName: String, val hexValue: String, val locali
  * 16 icon colors for visual identification of hosts/profiles.
  * Returns list with English names (for backward compatibility), hex values (for DB storage),
  * and localized names (for UI display).
+ *
+ * The palette order lives in [HostColors] so the color sort and the picker
+ * cannot drift apart.
  */
 @Composable
-fun getIconColors(): List<ColorOption> = listOf(
-    ColorOption("Red", "#F44336", stringResource(R.string.color_red)),
-    ColorOption("Pink", "#E91E63", stringResource(R.string.color_pink)),
-    ColorOption("Purple", "#9C27B0", stringResource(R.string.color_purple)),
-    ColorOption("Deep Purple", "#673AB7", stringResource(R.string.color_deep_purple)),
-    ColorOption("Indigo", "#3F51B5", stringResource(R.string.color_indigo)),
-    ColorOption("Blue", "#2196F3", stringResource(R.string.color_blue)),
-    ColorOption("Light Blue", "#03A9F4", stringResource(R.string.color_light_blue)),
-    ColorOption("Cyan", "#00BCD4", stringResource(R.string.color_cyan)),
-    ColorOption("Teal", "#009688", stringResource(R.string.color_teal)),
-    ColorOption("Green", "#4CAF50", stringResource(R.string.color_green)),
-    ColorOption("Light Green", "#8BC34A", stringResource(R.string.color_light_green)),
-    ColorOption("Lime", "#CDDC39", stringResource(R.string.color_lime)),
-    ColorOption("Yellow", "#FFEB3B", stringResource(R.string.color_yellow)),
-    ColorOption("Amber", "#FFC107", stringResource(R.string.color_amber)),
-    ColorOption("Orange", "#FF9800", stringResource(R.string.color_orange)),
-    ColorOption("Gray", "#9E9E9E", stringResource(R.string.color_gray)),
-)
+fun getIconColors(): List<ColorOption> = HostColors.ORDER.map { spec ->
+    ColorOption(
+        englishName = spec.englishName,
+        hexValue = spec.hexValue,
+        localizedName = stringResource(colorLabelRes(spec.englishName)),
+    )
+}
+
+@StringRes
+private fun colorLabelRes(englishName: String): Int = when (englishName) {
+    "Red" -> R.string.color_red
+    "Pink" -> R.string.color_pink
+    "Purple" -> R.string.color_purple
+    "Deep Purple" -> R.string.color_deep_purple
+    "Indigo" -> R.string.color_indigo
+    "Blue" -> R.string.color_blue
+    "Light Blue" -> R.string.color_light_blue
+    "Cyan" -> R.string.color_cyan
+    "Teal" -> R.string.color_teal
+    "Green" -> R.string.color_green
+    "Light Green" -> R.string.color_light_green
+    "Lime" -> R.string.color_lime
+    "Yellow" -> R.string.color_yellow
+    "Amber" -> R.string.color_amber
+    "Orange" -> R.string.color_orange
+    else -> R.string.color_gray
+}

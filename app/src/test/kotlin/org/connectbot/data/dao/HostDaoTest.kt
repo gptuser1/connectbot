@@ -81,30 +81,6 @@ class HostDaoTest {
     }
 
     @Test
-    fun observeAllSortedByColor() = runTest {
-        val red = createTestHost(nickname = "red-server", color = "red")
-        val blue = createTestHost(nickname = "blue-server", color = "blue")
-        val green = createTestHost(nickname = "green-server", color = "green")
-        val alsoBlue = createTestHost(nickname = "another-blue", color = "blue")
-
-        hostDao.insert(red)
-        hostDao.insert(blue)
-        hostDao.insert(green)
-        hostDao.insert(alsoBlue)
-
-        val hosts = hostDao.observeAllSortedByColor().first()
-        assertThat(hosts).hasSize(4)
-
-        // Should be sorted by color, then by nickname within each color
-        val colors = hosts.map { it.color }
-        assertThat(colors).containsExactly("blue", "blue", "green", "red")
-
-        // Within blue color group, should be sorted by nickname
-        val blueHosts = hosts.filter { it.color == "blue" }
-        assertThat(blueHosts.map { it.nickname }).containsExactly("another-blue", "blue-server")
-    }
-
-    @Test
     fun updateHost() = runTest {
         val host = createTestHost(nickname = "original")
         val id = hostDao.insert(host)

@@ -21,6 +21,7 @@ import android.content.Context
 import androidx.room.withTransaction
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import org.connectbot.data.dao.HostDao
 import org.connectbot.data.dao.KnownHostDao
@@ -29,10 +30,18 @@ import org.connectbot.data.entity.AutomationAction
 import org.connectbot.data.entity.Host
 import org.connectbot.data.entity.KnownHost
 import org.connectbot.data.entity.PortForward
+import org.connectbot.util.HostColors
 import org.connectbot.util.SecurePasswordStorage
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/**
+ * Orders hosts by their position in the color palette, then by nickname.
+ * Colors start from the picker's first entry instead of raw string comparison.
+ */
+private val hostColorComparator: Comparator<Host> =
+    compareBy<Host> { HostColors.rank(it.color) }.thenBy { it.nickname }
 
 /**
  * Repository for managing SSH host configurations and connections.
@@ -98,7 +107,8 @@ class HostRepository @Inject constructor(
      *
      * @return Flow of host list sorted by color
      */
-    fun observeHostsSortedByColor(): Flow<List<Host>> = hostDao.observeAllSortedByColor()
+    fun observeHostsSortedByColor(): Flow<List<Host>> =
+        hostDao.observeAll().map { hosts -> hosts.sortedWith(hostColorComparator) }
 
     /**
      * Observe a specific host reactively.
@@ -111,13 +121,11 @@ class HostRepository @Inject constructor(
     /**
      * Get all hosts.
      *
-     * @param sortedByColor If true, hosts will be grouped by color
+     * @param sortedByColor If true, hosts are ordered by palette color, then nickname
      * @return List of all hosts
      */
     suspend fun getHosts(sortedByColor: Boolean = false): List<Host> = if (sortedByColor) {
-        // For now, sort by color in memory
-        // TODO: Add a proper DAO query for this
-        hostDao.getAll().sortedBy { it.color }
+        hostDao.getAll().sortedWith(hostColorComparator)
     } else {
         hostDao.getAll()
     }
