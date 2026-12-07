@@ -1,0 +1,4 @@
+[submodule "termlib"]
+	path = termlib
+	url = https://github.com/gptuser1/termlib.git
+	branch = base-0.3.13

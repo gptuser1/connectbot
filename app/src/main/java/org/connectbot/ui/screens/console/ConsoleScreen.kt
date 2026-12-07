@@ -367,6 +367,7 @@ private fun ConsoleTerminalPage(
     bridge: TerminalBridge,
     isActive: Boolean,
     keyboardAlwaysVisible: Boolean,
+    terminalEnglishKeyboard: Boolean,
     pgUpDnGestureEnabled: Boolean,
     showSoftwareKeyboard: Boolean,
     resizeSuspended: Boolean,
@@ -424,6 +425,7 @@ private fun ConsoleTerminalPage(
             typeface = fontResult.typeface,
             initialFontSize = fontSize.sp,
             keyboardEnabled = true,
+            imeEnglishKeyboard = terminalEnglishKeyboard,
             showSoftKeyboard = showSoftwareKeyboard && isActive,
             resizeSuspended = resizeSuspended,
             focusRequester = termFocusRequester,
@@ -587,6 +589,9 @@ fun ConsoleScreen(
     }
     val pgUpDnGestureEnabled = remember {
         prefs.getBoolean(PreferenceConstants.PG_UPDN_GESTURE, false)
+    }
+    val terminalEnglishKeyboard = remember {
+        prefs.getBoolean(PreferenceConstants.TERMINAL_ENGLISH_KEYBOARD, true)
     }
     var fullscreen by remember { mutableStateOf(prefs.getBoolean(PreferenceConstants.FULLSCREEN, false)) }
     var titleBarHide by remember { mutableStateOf(prefs.getBoolean(PreferenceConstants.TITLEBARHIDE, false)) }
@@ -1070,6 +1075,7 @@ fun ConsoleScreen(
                                 bridge = bridge,
                                 isActive = true,
                                 keyboardAlwaysVisible = keyboardAlwaysVisible,
+                                terminalEnglishKeyboard = terminalEnglishKeyboard,
                                 pgUpDnGestureEnabled = pgUpDnGestureEnabled,
                                 showSoftwareKeyboard = showSoftwareKeyboard,
                                 resizeSuspended = resizeSuspended,

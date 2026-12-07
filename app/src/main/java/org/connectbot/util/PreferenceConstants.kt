@@ -44,6 +44,7 @@ object PreferenceConstants {
     const val KEY_ALWAYS_VISIBLE: String = "alwaysvisible"
     const val IME_TOGGLE_KEY: String = "imetogglekey"
     const val IME_SHORTCUT_INPUT_MODE: String = "imeShortcutInputMode"
+    const val TERMINAL_ENGLISH_KEYBOARD: String = "terminalEnglishKeyboard"
 
     const val KEYMODE_RIGHT: String = "Use right-side keys"
     const val KEYMODE_LEFT: String = "Use left-side keys"

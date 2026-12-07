@@ -205,6 +205,7 @@ fun SettingsScreen(
         onAlwaysVisibleChange = viewModel::updateAlwaysVisible,
         onImeToggleKeyChange = viewModel::updateImeToggleKey,
         onImeShortcutInputModeChange = viewModel::updateImeShortcutInputMode,
+        onTerminalEnglishKeyboardChange = viewModel::updateTerminalEnglishKeyboard,
         onShiftFkeysChange = viewModel::updateShiftFkeys,
         onCtrlFkeysChange = viewModel::updateCtrlFkeys,
         onStickyModifiersChange = viewModel::updateStickyModifiers,
@@ -254,6 +255,7 @@ fun SettingsScreenContent(
     onAlwaysVisibleChange: (Boolean) -> Unit,
     onImeToggleKeyChange: (Boolean) -> Unit,
     onImeShortcutInputModeChange: (ImeShortcutInputMode) -> Unit,
+    onTerminalEnglishKeyboardChange: (Boolean) -> Unit,
     onShiftFkeysChange: (Boolean) -> Unit,
     onCtrlFkeysChange: (Boolean) -> Unit,
     onStickyModifiersChange: (String) -> Unit,
@@ -636,6 +638,15 @@ fun SettingsScreenContent(
                     summary = stringResource(R.string.pref_imetogglekey_summary),
                     checked = uiState.imeTogglekey,
                     onCheckedChange = onImeToggleKeyChange,
+                )
+            }
+
+            item {
+                SwitchPreference(
+                    title = stringResource(R.string.pref_terminal_english_keyboard_title),
+                    summary = stringResource(R.string.pref_terminal_english_keyboard_summary),
+                    checked = uiState.terminalEnglishKeyboard,
+                    onCheckedChange = onTerminalEnglishKeyboardChange,
                 )
             }
 
@@ -1585,6 +1596,7 @@ private fun SettingsScreenPreview() {
             onAlwaysVisibleChange = {},
             onImeToggleKeyChange = {},
             onImeShortcutInputModeChange = {},
+            onTerminalEnglishKeyboardChange = {},
             onShiftFkeysChange = {},
             onCtrlFkeysChange = {},
             onStickyModifiersChange = {},

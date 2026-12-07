@@ -77,6 +77,7 @@ data class SettingsUiState(
     val alwaysvisible: Boolean = true,
     val imeTogglekey: Boolean = true,
     val imeShortcutInputMode: ImeShortcutInputMode = ImeShortcutInputMode.FORCE_ASCII,
+    val terminalEnglishKeyboard: Boolean = true,
     val shiftfkeys: Boolean = false,
     val ctrlfkeys: Boolean = false,
     val stickymodifiers: String = "no",
@@ -222,6 +223,7 @@ class SettingsViewModel @Inject constructor(
             alwaysvisible = prefs.getBoolean(PreferenceConstants.KEY_ALWAYS_VISIBLE, true),
             imeTogglekey = prefs.getBoolean(PreferenceConstants.IME_TOGGLE_KEY, true),
             imeShortcutInputMode = prefs.getImeShortcutInputMode(),
+            terminalEnglishKeyboard = prefs.getBoolean(PreferenceConstants.TERMINAL_ENGLISH_KEYBOARD, true),
             shiftfkeys = prefs.getBoolean(PreferenceConstants.SHIFT_FKEYS, false),
             ctrlfkeys = prefs.getBoolean(PreferenceConstants.CTRL_FKEYS, false),
             stickymodifiers = prefs.getString(PreferenceConstants.STICKY_MODIFIERS, "no") ?: "no",
@@ -367,6 +369,12 @@ class SettingsViewModel @Inject constructor(
 
     fun updateImeToggleKey(value: Boolean) {
         updateBooleanPref(PreferenceConstants.IME_TOGGLE_KEY, value) { copy(imeTogglekey = value) }
+    }
+
+    fun updateTerminalEnglishKeyboard(value: Boolean) {
+        updateBooleanPref(PreferenceConstants.TERMINAL_ENGLISH_KEYBOARD, value) {
+            copy(terminalEnglishKeyboard = value)
+        }
     }
 
     fun updateImeShortcutInputMode(value: ImeShortcutInputMode) {

@@ -298,6 +298,10 @@
 	<string name="pref_ime_shortcut_mode_type_null">Raw key events</string>
 	<!-- Choice that temporarily requests an ASCII keyboard from the IME when Ctrl or Alt is tapped -->
 	<string name="pref_ime_shortcut_mode_force_ascii">Force ASCII (recommended)</string>
+	<!-- Title for opening the terminal keyboard in English -->
+	<string name="pref_terminal_english_keyboard_title">Default to English keyboard</string>
+	<!-- Summary for the English keyboard preference; notes that the IME makes the final call -->
+	<string name="pref_terminal_english_keyboard_summary">Ask the input method to open in its English layout when a terminal session starts. You can still switch languages from the IME itself.</string>
 
 	<!-- Name for the page up/down gesture preference -->
 	<string name="pref_pg_updn_gesture_title">"Page up/down gesture"</string>
