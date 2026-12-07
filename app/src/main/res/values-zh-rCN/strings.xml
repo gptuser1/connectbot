@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources xmlns:tools="http://schemas.android.com/tools">
   <string name="app_desc">简洁、强大、开源的SSH客户端。</string>
-  <string name="service_desc">维护 SSH 连接和已加载的公钥</string>
+  <string name="service_desc">维护 SSH 连接和已加载的密钥</string>
   <string name="app_copyright">版权所有 © Kenny Root</string>
-  <string name="title_pubkey_list">公钥</string>
+  <string name="title_pubkey_list">密钥</string>
   <string name="title_port_forwards_list">端口转发</string>
   <string name="title_help">帮助</string>
   <string name="title_eula">许可协议</string>
@@ -424,7 +424,7 @@
   <string name="hostpref_add_host">添加主机</string>
   <string name="hostpref_save_host">保存主机</string>
   <string name="hostpref_setting_title">主机设置</string>
-  <string name="pubkey_import_existing">导入已有的公钥</string>
+  <string name="pubkey_import_existing">导入已有密钥</string>
   <string name="grant_permission">允许</string>
   <string name="connect_anyway">仍然连接</string>
   <string name="open_settings">打开设置</string>

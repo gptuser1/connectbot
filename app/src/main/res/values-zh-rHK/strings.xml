@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources xmlns:tools="http://schemas.android.com/tools">
   <string name="app_desc" tools:machine_translated="true">簡單、強大、開源的 SSH 用戶端。</string>
-  <string name="service_desc" tools:machine_translated="true">維持 SSH 連線及已載入的公鑰</string>
+  <string name="service_desc" tools:machine_translated="true">維持 SSH 連線及已載入的金鑰</string>
   <string name="app_copyright" tools:machine_translated="true">版權所有 © 肯尼·魯特</string>
-  <string name="title_pubkey_list" tools:machine_translated="true">公鑰列表</string>
+  <string name="title_pubkey_list" tools:machine_translated="true">金鑰</string>
   <string name="title_port_forwards_list" tools:machine_translated="true">端口轉發</string>
   <string name="title_help" tools:machine_translated="true">說明</string>
   <string name="title_eula" tools:machine_translated="true">授權合約</string>
@@ -435,7 +435,7 @@
   <string name="hostpref_add_host" tools:machine_translated="true">新增主機</string>
   <string name="hostpref_save_host" tools:machine_translated="true">儲存主機</string>
   <string name="hostpref_setting_title" tools:machine_translated="true">主機設定</string>
-  <string name="pubkey_import_existing" tools:machine_translated="true">匯入現有公鑰</string>
+  <string name="pubkey_import_existing" tools:machine_translated="true">匯入現有金鑰</string>
   <string name="pubkey_import_from_clipboard" tools:machine_translated="true">從剪貼簿匯入</string>
   <string name="pubkey_import_clipboard_key_label" tools:machine_translated="true">私鑰內容</string>
   <string name="pubkey_paste_from_clipboard" tools:machine_translated="true">從剪貼簿貼上</string>
