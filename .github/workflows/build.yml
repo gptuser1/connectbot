@@ -21,6 +21,7 @@ on:
 
 permissions:
   contents: write
+  packages: read
 
 concurrency:
   group: build-${{ github.ref }}
@@ -68,7 +69,12 @@ jobs:
       # Release variant of the oss flavor (no Google Play Services), signed with
       # the committed fork keystore. The ABI filters keep all four ABIs in one
       # universal APK, so the artifact is named accordingly.
+      # org.connectbot:sshlib is resolved from GitHub Packages, so the build
+      # needs package credentials even for a public artifact.
       - name: Build release APK
+        env:
+          ORG_GRADLE_PROJECT_githubPackagesUsername: ${{ github.actor }}
+          ORG_GRADLE_PROJECT_githubPackagesPassword: ${{ github.token }}
         run: |
           set -euo pipefail
           ./gradlew :app:assembleOssRelease --no-daemon --stacktrace \
