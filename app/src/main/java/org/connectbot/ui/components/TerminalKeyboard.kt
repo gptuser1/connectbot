@@ -20,13 +20,13 @@ package org.connectbot.ui.components
 import android.content.SharedPreferences
 import android.view.HapticFeedbackConstants
 import android.view.ViewConfiguration
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -78,6 +78,30 @@ import org.connectbot.util.PreferenceConstants
 import org.connectbot.util.TerminalKeyModifiers
 
 private const val UI_OPACITY = 0.5f
+
+/**
+ * Function keys shown in place of the current page while FN is active.
+ * Seven slots per row; the last slot has no key.
+ */
+private val FN_PAGE_ROWS: List<List<TerminalKeyRef?>> = listOf(
+    listOf(
+        TerminalKeyId.F1,
+        TerminalKeyId.F2,
+        TerminalKeyId.F3,
+        TerminalKeyId.F4,
+        TerminalKeyId.F5,
+        TerminalKeyId.F6,
+        TerminalKeyId.FN,
+    ).map<TerminalKeyId, TerminalKeyRef?> { TerminalKeyRef.BuiltIn(it) },
+    listOf(
+        TerminalKeyId.F7,
+        TerminalKeyId.F8,
+        TerminalKeyId.F9,
+        TerminalKeyId.F10,
+        TerminalKeyId.F11,
+        TerminalKeyId.F12,
+    ).map<TerminalKeyId, TerminalKeyRef?> { TerminalKeyRef.BuiltIn(it) } + null,
+)
 
 /**
  * Height of a single row of virtual keyboard keys in dp.
@@ -238,7 +262,7 @@ internal fun TerminalKeyboardContent(
         layout.customKeys.associateBy { it.id }
     }
     val view = LocalView.current
-    val coroutineScope = rememberCoroutineScope()
+    var fnOverlayVisible by remember { mutableStateOf(false) }
 
     fun withHapticFeedback(action: () -> Unit): () -> Unit = {
         if (bumpyArrows) {
@@ -259,13 +283,13 @@ internal fun TerminalKeyboardContent(
         }
     }
 
-    // Auto-flash the page with function keys on first appearance
+    // Briefly flash the function key overlay on first appearance
     LaunchedEffect(playAnimation) {
-        if (playAnimation && layout.pageCount > 1) {
+        if (playAnimation) {
             delay(100)
-            pagerState.animateScrollToPage(1, animationSpec = tween(durationMillis = 500))
-            delay(300)
-            pagerState.animateScrollToPage(0, animationSpec = tween(durationMillis = 500))
+            fnOverlayVisible = true
+            delay(800)
+            fnOverlayVisible = false
         }
     }
 
@@ -290,14 +314,20 @@ internal fun TerminalKeyboardContent(
         ) {
             HorizontalPager(
                 state = pagerState,
+                userScrollEnabled = !fnOverlayVisible,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(TERMINAL_KEYBOARD_HEIGHT_DP.dp)
                     .testTag("terminal_keyboard_pager"),
             ) { pageIndex ->
                 val page = layout.pages.getOrNull(pageIndex) ?: return@HorizontalPager
+                val rows: List<List<TerminalKeyRef?>> = if (fnOverlayVisible) {
+                    FN_PAGE_ROWS
+                } else {
+                    page.rows
+                }
                 Column(modifier = Modifier.fillMaxSize()) {
-                    page.rows.take(TerminalKeyboardPage.ROW_COUNT).forEach { row ->
+                    rows.take(TerminalKeyboardPage.ROW_COUNT).forEach { row ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -306,6 +336,10 @@ internal fun TerminalKeyboardContent(
                             horizontalArrangement = Arrangement.Start,
                         ) {
                             row.forEach { ref ->
+                                if (ref == null) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                    return@forEach
+                                }
                                 TerminalKeyboardKey(
                                     ref = ref,
                                     customKeys = customKeysById,
@@ -332,15 +366,9 @@ internal fun TerminalKeyboardContent(
                                         }
                                         onInteraction()
                                     },
-                                    onFnPress = {
-                                        coroutineScope.launch {
-                                            val target = if (pagerState.currentPage == 0) {
-                                                1.coerceAtMost(layout.pageCount - 1)
-                                            } else {
-                                                0
-                                            }
-                                            pagerState.animateScrollToPage(target)
-                                        }
+                                    onFnPress = withHapticFeedback {
+                                        fnOverlayVisible = !fnOverlayVisible
+                                        onInteraction()
                                     },
                                     modifier = Modifier.weight(1f),
                                 )

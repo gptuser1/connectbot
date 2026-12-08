@@ -31,10 +31,10 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class TerminalKeyboardLayoutTest {
     @Test
-    fun defaultLayout_hasTwoRowsPerPageAndFunctionKeyPage() {
+    fun defaultLayout_hasTwoRowsAndOnePage() {
         val layout = TerminalKeyboardLayoutStore.defaultLayout()
 
-        assertEquals(2, layout.pageCount)
+        assertEquals(1, layout.pageCount)
         layout.pages.forEach { page ->
             assertEquals(TerminalKeyboardPage.ROW_COUNT, page.rows.size)
         }
@@ -51,10 +51,6 @@ class TerminalKeyboardLayoutTest {
                 TerminalKeyId.FN,
             ).map { TerminalKeyRef.BuiltIn(it) },
             layout.pages[0].rows[0],
-        )
-        assertEquals(
-            TerminalKeyRef.BuiltIn(TerminalKeyId.F1),
-            layout.pages[1].rows[0].first(),
         )
     }
 

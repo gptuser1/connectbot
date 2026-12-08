@@ -168,26 +168,6 @@ object TerminalKeyboardLayoutStore {
                     ).map { TerminalKeyRef.BuiltIn(it) },
                 ),
             ),
-            TerminalKeyboardPage(
-                rows = listOf(
-                    listOf(
-                        TerminalKeyId.F1,
-                        TerminalKeyId.F2,
-                        TerminalKeyId.F3,
-                        TerminalKeyId.F4,
-                        TerminalKeyId.F5,
-                        TerminalKeyId.F6,
-                    ).map { TerminalKeyRef.BuiltIn(it) },
-                    listOf(
-                        TerminalKeyId.F7,
-                        TerminalKeyId.F8,
-                        TerminalKeyId.F9,
-                        TerminalKeyId.F10,
-                        TerminalKeyId.F11,
-                        TerminalKeyId.F12,
-                    ).map { TerminalKeyRef.BuiltIn(it) },
-                ),
-            ),
         ),
     )
 

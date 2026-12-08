@@ -512,7 +512,9 @@ private fun AddKeyDialog(
     onCreateCustomKey: () -> Unit,
     onKeySelected: (TerminalKeyId) -> Unit,
 ) {
-    val available = TerminalKeyId.entries.filterNot { it in placedKeys }
+    val available = TerminalKeyId.entries.filterNot {
+        it in placedKeys || it in FUNCTION_KEY_IDS
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.keyboard_layout_choose_key)) },
@@ -701,6 +703,22 @@ private fun CreateCustomKeyDialog(
 }
 
 private data class SpecialKeyOption(val key: Int, val label: String)
+
+/** Function keys only exist on the FN overlay, so they are not placeable keys. */
+private val FUNCTION_KEY_IDS = setOf(
+    TerminalKeyId.F1,
+    TerminalKeyId.F2,
+    TerminalKeyId.F3,
+    TerminalKeyId.F4,
+    TerminalKeyId.F5,
+    TerminalKeyId.F6,
+    TerminalKeyId.F7,
+    TerminalKeyId.F8,
+    TerminalKeyId.F9,
+    TerminalKeyId.F10,
+    TerminalKeyId.F11,
+    TerminalKeyId.F12,
+)
 
 private val SPECIAL_KEYS = listOf(
     SpecialKeyOption(VTermKey.ESCAPE, "Esc"),

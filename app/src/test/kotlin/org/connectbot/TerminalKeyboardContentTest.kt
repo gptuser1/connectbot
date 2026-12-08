@@ -168,6 +168,9 @@ class TerminalKeyboardContentTest {
         val scrollStates = mutableListOf<Boolean>()
 
         setKeyboardContent(
+            layout = testLayout().let { layout ->
+                layout.copy(pages = layout.pages + layout.pages)
+            },
             onScrollInProgressChange = { scrollStates += it },
         )
 
@@ -179,7 +182,7 @@ class TerminalKeyboardContentTest {
     }
 
     @Test
-    fun defaultLayout_swipingRevealsFunctionKeyPage() {
+    fun defaultLayout_fnKeyReplacesPageWithFunctionKeys() {
         val pressedKeys = mutableListOf<Int>()
 
         setKeyboardContent(
@@ -187,17 +190,19 @@ class TerminalKeyboardContentTest {
             onKeyPress = { pressedKeys += it },
         )
 
-        composeTestRule
-            .onNodeWithTag("terminal_keyboard_pager")
-            .performTouchInput { swipeLeft() }
+        val fnLabel = composeTestRule.activity.getString(R.string.button_key_fn)
+        val f1Label = composeTestRule.activity.getString(R.string.button_key_f1)
+
+        composeTestRule.onNodeWithText(f1Label).assertDoesNotExist()
+        composeTestRule.onNodeWithText(fnLabel).performClick()
         composeTestRule.waitForIdle()
 
-        composeTestRule
-            .onNodeWithText(composeTestRule.activity.getString(R.string.button_key_f1))
-            .assertIsDisplayed()
-            .performClick()
-
+        composeTestRule.onNodeWithText(f1Label).assertIsDisplayed().performClick()
         assertEquals(listOf(VTermKey.FUNCTION_1), pressedKeys)
+
+        composeTestRule.onNodeWithText(fnLabel).performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText(f1Label).assertDoesNotExist()
     }
 
     @Test
