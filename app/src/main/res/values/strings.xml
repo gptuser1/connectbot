@@ -320,6 +320,13 @@
 	<!-- The category title for keyboard preferences -->
 	<string name="pref_keyboard_category">"Keyboard"</string>
 
+	<!-- Settings entry that opens the terminal keyboard layout editor -->
+	<string name="pref_keyboard_layout_title">"Keyboard layout"</string>
+	<!-- Summary for the terminal keyboard layout settings entry -->
+	<string name="pref_keyboard_layout_summary">"Rearrange keys across two rows and pages"</string>
+	<!-- Hint shown at the top of the terminal keyboard layout editor -->
+	<string name="pref_keyboard_layout_hint">"Tap a key, then tap another key to swap places or tap + to move it."</string>
+
 	<!-- Name for the shifted numbers are f-keys preference -->
 	<string name="pref_shiftfkeys_title">"Shift+num are F-keys"</string>
 	<!-- Summary for the shifted numbers are f-keys preference -->
@@ -1065,6 +1072,51 @@
 	<string name="button_key_f11">F11</string>
 	<!-- Text for the "F12" button in virtual keyboard. -->
 	<string name="button_key_f12">F12</string>
+	<!-- Text for the "FN" button that switches to the function key page. -->
+	<string name="button_key_fn">FN</string>
+	<!-- Accessibility description for the FN button in the virtual keyboard. -->
+	<string name="image_description_fn_key">Show function keys</string>
+
+	<!-- Title of the terminal keyboard layout editor screen -->
+	<string name="keyboard_layout_editor_title">"Keyboard layout"</string>
+	<!-- Button that goes to the previous keyboard page in the layout editor -->
+	<string name="keyboard_layout_previous_page">"Previous"</string>
+	<!-- Button that goes to the next keyboard page in the layout editor -->
+	<string name="keyboard_layout_next_page">"Next"</string>
+	<!-- Current page indicator in the layout editor, e.g. "Page 1 of 2" -->
+	<string name="keyboard_layout_page_format">"Page %1$d of %2$d"</string>
+	<!-- Button that adds a new keyboard page in the layout editor -->
+	<string name="keyboard_layout_add_page">"Add page"</string>
+	<!-- Button that deletes the current keyboard page in the layout editor -->
+	<string name="keyboard_layout_delete_page">"Delete page"</string>
+	<!-- Button that removes the selected key in the layout editor -->
+	<string name="keyboard_layout_remove_key">"Remove key"</string>
+	<!-- Title of the dialog that lists keys which can be added to the layout -->
+	<string name="keyboard_layout_choose_key">"Choose a key"</string>
+	<!-- Content description for the empty slot that adds a key in the layout editor -->
+	<string name="keyboard_layout_add_key">"Add key"</string>
+	<!-- Button that restores the default keyboard layout -->
+	<string name="keyboard_layout_reset">"Reset"</string>
+	<!-- Title of the confirmation dialog for resetting the keyboard layout -->
+	<string name="keyboard_layout_reset_title">"Reset keyboard layout?"</string>
+	<!-- Message of the confirmation dialog for resetting the keyboard layout -->
+	<string name="keyboard_layout_reset_message">"This replaces your custom layout with the default two-page layout."</string>
+	<!-- Button that opens the dialog for creating a custom keyboard key -->
+	<string name="custom_key_create">"Custom key"</string>
+	<!-- Label of the custom key name input -->
+	<string name="custom_key_label">"Label"</string>
+	<!-- Option for a custom key that sends a key combination -->
+	<string name="custom_key_type_combo">"Key combo"</string>
+	<!-- Option for a custom key that sends literal text -->
+	<string name="custom_key_type_text">"Text"</string>
+	<!-- Label of the text input for a text custom key -->
+	<string name="custom_key_text">"Text to send"</string>
+	<!-- Label of the character input for a key combination custom key -->
+	<string name="custom_key_character">"Key"</string>
+	<!-- Dropdown label when no special key is selected for a custom key -->
+	<string name="custom_key_special_none">"Special key"</string>
+	<!-- Button that saves a custom key -->
+	<string name="custom_key_save">"Save"</string>
 
 	<!-- Button in virtual keyboard that opens text input dialog for composing longer text with full IME support -->
 	<string name="terminal_keyboard_text_input_button">Text input</string>

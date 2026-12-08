@@ -38,6 +38,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
@@ -101,6 +102,7 @@ fun SettingsScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     highlightItem: String? = null,
+    onNavigateToKeyboardLayout: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -218,6 +220,7 @@ fun SettingsScreen(
         onBellNotificationChange = viewModel::updateBellNotification,
         onConnectionLostNotificationChange = viewModel::updateConnectionLostNotification,
         onNotificationSettingsClick = viewModel::openNotificationSettings,
+        onNavigateToKeyboardLayout = onNavigateToKeyboardLayout,
         modifier = modifier,
     )
 }
@@ -268,6 +271,7 @@ fun SettingsScreenContent(
     onBellNotificationChange: (Boolean) -> Unit,
     onConnectionLostNotificationChange: (Boolean) -> Unit,
     onNotificationSettingsClick: () -> Unit,
+    onNavigateToKeyboardLayout: () -> Unit = {},
     modifier: Modifier = Modifier,
     highlightItem: String? = null,
 ) {
@@ -638,6 +642,20 @@ fun SettingsScreenContent(
                     summary = stringResource(R.string.pref_imetogglekey_summary),
                     checked = uiState.imeTogglekey,
                     onCheckedChange = onImeToggleKeyChange,
+                )
+            }
+
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.pref_keyboard_layout_title)) },
+                    supportingContent = { Text(stringResource(R.string.pref_keyboard_layout_summary)) },
+                    trailingContent = {
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                        )
+                    },
+                    modifier = Modifier.clickable(onClick = onNavigateToKeyboardLayout),
                 )
             }
 

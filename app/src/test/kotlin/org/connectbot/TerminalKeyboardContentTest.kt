@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -37,6 +38,11 @@ import org.connectbot.service.ModifierLevel
 import org.connectbot.service.ModifierState
 import org.connectbot.terminal.VTermKey
 import org.connectbot.ui.components.TerminalKeyboardContent
+import org.connectbot.ui.components.TerminalKeyId
+import org.connectbot.ui.components.TerminalKeyRef
+import org.connectbot.ui.components.TerminalKeyboardLayout
+import org.connectbot.ui.components.TerminalKeyboardLayoutStore
+import org.connectbot.ui.components.TerminalKeyboardPage
 import org.connectbot.ui.theme.ConnectBotTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -166,10 +172,32 @@ class TerminalKeyboardContentTest {
         )
 
         composeTestRule
-            .onNodeWithText(composeTestRule.activity.getString(R.string.button_key_ctrl))
+            .onNodeWithTag("terminal_keyboard_pager")
             .performTouchInput { swipeLeft() }
 
         assertTrue(scrollStates.isNotEmpty())
+    }
+
+    @Test
+    fun defaultLayout_swipingRevealsFunctionKeyPage() {
+        val pressedKeys = mutableListOf<Int>()
+
+        setKeyboardContent(
+            layout = TerminalKeyboardLayoutStore.defaultLayout(),
+            onKeyPress = { pressedKeys += it },
+        )
+
+        composeTestRule
+            .onNodeWithTag("terminal_keyboard_pager")
+            .performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+
+        composeTestRule
+            .onNodeWithText(composeTestRule.activity.getString(R.string.button_key_f1))
+            .assertIsDisplayed()
+            .performClick()
+
+        assertEquals(listOf(VTermKey.FUNCTION_1), pressedKeys)
     }
 
     @Test
@@ -276,6 +304,7 @@ class TerminalKeyboardContentTest {
         hapticView: View? = null,
         showImeToggleKey: Boolean = true,
         onToggleComposeMode: () -> Unit = {},
+        layout: TerminalKeyboardLayout = testLayout(),
     ) {
         composeTestRule.setContent {
             CompositionLocalProvider(LocalView provides (hapticView ?: LocalView.current)) {
@@ -294,6 +323,7 @@ class TerminalKeyboardContentTest {
                         imeVisible = imeVisible,
                         playAnimation = false,
                         bumpyArrows = bumpyArrows(),
+                        layout = layout,
                         showImeToggleKey = showImeToggleKey,
                         onToggleComposeMode = onToggleComposeMode,
                     )
@@ -301,4 +331,26 @@ class TerminalKeyboardContentTest {
             }
         }
     }
+
+    private fun testLayout(): TerminalKeyboardLayout = TerminalKeyboardLayout(
+        pages = listOf(
+            TerminalKeyboardPage(
+                rows = listOf(
+                    listOf(
+                        TerminalKeyId.ESC,
+                        TerminalKeyId.TAB,
+                        TerminalKeyId.CTRL,
+                        TerminalKeyId.ALT,
+                        TerminalKeyId.HOME,
+                        TerminalKeyId.F1,
+                    ).map { TerminalKeyRef.BuiltIn(it) },
+                    listOf(
+                        TerminalKeyId.COMPOSE,
+                        TerminalKeyId.KEYBOARD,
+                        TerminalKeyId.UP,
+                    ).map { TerminalKeyRef.BuiltIn(it) },
+                ),
+            ),
+        ),
+    )
 }

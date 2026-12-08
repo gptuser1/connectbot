@@ -90,6 +90,15 @@ class TerminalKeyListener(
     }
 
     /**
+     * Sends [key] with an explicit modifier mask instead of the current state.
+     * Used by user-defined custom keys such as Ctrl+L.
+     */
+    fun sendKeyWithModifiers(key: Int, modifiers: Int) {
+        keyDispatcher.dispatchKey(modifiers, key)
+        clearTransients()
+    }
+
+    /**
      * Toggles the state of a modifier key.
      *
      * The state machine follows a 3-state toggle:

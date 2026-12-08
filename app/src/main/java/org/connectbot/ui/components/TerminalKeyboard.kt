@@ -23,22 +23,21 @@ import android.view.ViewConfiguration
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.KeyboardHide
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -61,6 +60,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -75,18 +75,19 @@ import org.connectbot.service.TerminalBridge
 import org.connectbot.service.TerminalKeyListener
 import org.connectbot.terminal.VTermKey
 import org.connectbot.util.PreferenceConstants
+import org.connectbot.util.TerminalKeyModifiers
 
 private const val UI_OPACITY = 0.5f
 
 /**
- * Height of the virtual keyboard keys in dp.
+ * Height of a single row of virtual keyboard keys in dp.
  */
-const val TERMINAL_KEYBOARD_HEIGHT_DP = 30
+const val TERMINAL_KEYBOARD_ROW_HEIGHT_DP = 30
 
 /**
- * Width of the virtual keyboard keys in dp.
+ * Height of the virtual keyboard in dp. The keyboard always shows two rows.
  */
-private const val TERMINAL_KEYBOARD_WIDTH_DP = 45
+const val TERMINAL_KEYBOARD_HEIGHT_DP = TERMINAL_KEYBOARD_ROW_HEIGHT_DP * TerminalKeyboardPage.ROW_COUNT
 
 /**
  * Size of the content (icons and text) for the virtual keyboard keys in dp.
@@ -95,8 +96,9 @@ private const val TERMINAL_KEYBOARD_CONTENT_SIZE_DP = 20
 
 /**
  * Virtual keyboard with terminal special keys (Ctrl, Esc, arrows, function keys, etc.)
- * Positioned at bottom of console screen, horizontally scrollable
- * Auto-hide timer is managed by parent ConsoleScreen
+ * Positioned at bottom of console screen, showing two rows per page.
+ * Pages can be swiped left/right and their keys can be rearranged in settings.
+ * Auto-hide timer is managed by parent ConsoleScreen.
  */
 @Composable
 fun TerminalKeyboard(
@@ -120,10 +122,16 @@ fun TerminalKeyboard(
     var bumpyArrows by remember(prefs) {
         mutableStateOf(prefs.getBoolean(PreferenceConstants.BUMPY_ARROWS, true))
     }
+    var layout by remember(prefs) {
+        mutableStateOf(TerminalKeyboardLayoutStore.load(prefs))
+    }
     DisposableEffect(prefs) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { preferences, key ->
             if (key == PreferenceConstants.BUMPY_ARROWS || key == null) {
                 bumpyArrows = preferences.getBoolean(PreferenceConstants.BUMPY_ARROWS, true)
+            }
+            if (key == TerminalKeyboardLayoutStore.PREF_KEY || key == null) {
+                layout = TerminalKeyboardLayoutStore.load(preferences)
             }
         }
         prefs.registerOnSharedPreferenceChangeListener(listener)
@@ -132,6 +140,7 @@ fun TerminalKeyboard(
 
     TerminalKeyboardContent(
         modifierState = modifierState,
+        layout = layout,
         onCtrlPress = {
             keyHandler.metaPress(TerminalKeyListener.CTRL_ON, true)
             onShortcutModifierChange()
@@ -152,6 +161,34 @@ fun TerminalKeyboard(
         },
         onKeyPress = { key ->
             keyHandler.sendPressedKey(key)
+            onInteraction()
+        },
+        onTextPress = { text ->
+            bridge.injectString(text)
+            keyHandler.clearTransients()
+            onInteraction()
+        },
+        onCustomKeyPress = { customKey ->
+            when (val action = customKey.action) {
+                is CustomTerminalKeyAction.Text -> {
+                    bridge.injectString(action.text)
+                    keyHandler.clearTransients()
+                }
+
+                is CustomTerminalKeyAction.Combo -> {
+                    val specialKey = action.specialKey
+                    if (specialKey != null) {
+                        var modifiers = 0
+                        if (action.ctrl) modifiers = modifiers or TerminalKeyModifiers.CTRL
+                        if (action.alt) modifiers = modifiers or TerminalKeyModifiers.ALT
+                        if (action.shift) modifiers = modifiers or TerminalKeyModifiers.SHIFT
+                        keyHandler.sendKeyWithModifiers(specialKey, modifiers)
+                    } else {
+                        bridge.injectString(action.toText())
+                        keyHandler.clearTransients()
+                    }
+                }
+            }
             onInteraction()
         },
         onInteraction = onInteraction,
@@ -187,14 +224,21 @@ internal fun TerminalKeyboardContent(
     imeVisible: Boolean,
     playAnimation: Boolean,
     bumpyArrows: Boolean,
+    layout: TerminalKeyboardLayout = TerminalKeyboardLayoutStore.defaultLayout(),
+    onTextPress: (String) -> Unit = {},
+    onCustomKeyPress: (CustomTerminalKey) -> Unit = {},
     showImeToggleKey: Boolean = true,
     isComposeModeActive: Boolean = false,
     onToggleComposeMode: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val scrollState = rememberScrollState()
+    val pagerState = rememberPagerState(pageCount = { layout.pageCount })
     val currentOnScrollInProgressChange by rememberUpdatedState(onScrollInProgressChange)
+    val customKeysById = remember(layout.customKeys) {
+        layout.customKeys.associateBy { it.id }
+    }
     val view = LocalView.current
+    val coroutineScope = rememberCoroutineScope()
 
     fun withHapticFeedback(action: () -> Unit): () -> Unit = {
         if (bumpyArrows) {
@@ -203,29 +247,25 @@ internal fun TerminalKeyboardContent(
         action()
     }
 
-    // Notify parent when scroll state changes
-    LaunchedEffect(scrollState.isScrollInProgress) {
-        currentOnScrollInProgressChange(scrollState.isScrollInProgress)
+    // Notify parent when the pager is being dragged
+    LaunchedEffect(pagerState.isScrollInProgress) {
+        currentOnScrollInProgressChange(pagerState.isScrollInProgress)
     }
 
-    // Auto-scroll animation on first appearance (only if playAnimation is true)
+    // Keep the pager within bounds when pages are removed in the layout editor
+    LaunchedEffect(layout.pageCount) {
+        if (pagerState.currentPage >= layout.pageCount) {
+            pagerState.scrollToPage(layout.pageCount - 1)
+        }
+    }
+
+    // Auto-flash the page with function keys on first appearance
     LaunchedEffect(playAnimation) {
-        if (playAnimation) {
-            // Wait a moment for layout to complete
+        if (playAnimation && layout.pageCount > 1) {
             delay(100)
-
-            // Scroll all the way to the right to show all keys
-            scrollState.animateScrollTo(
-                value = scrollState.maxValue,
-                animationSpec = tween(durationMillis = 500),
-            )
-
-            // Then scroll back to the left
+            pagerState.animateScrollToPage(1, animationSpec = tween(durationMillis = 500))
             delay(300)
-            scrollState.animateScrollTo(
-                value = 0,
-                animationSpec = tween(durationMillis = 500),
-            )
+            pagerState.animateScrollToPage(0, animationSpec = tween(durationMillis = 500))
         }
     }
 
@@ -243,182 +283,215 @@ internal fun TerminalKeyboardContent(
         color = MaterialTheme.colorScheme.surface.copy(alpha = UI_OPACITY),
         tonalElevation = 8.dp,
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(TERMINAL_KEYBOARD_HEIGHT_DP.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Scrollable key buttons
-            Row(
+            HorizontalPager(
+                state = pagerState,
                 modifier = Modifier
-                    .weight(1f)
-                    .horizontalScroll(scrollState),
-                horizontalArrangement = Arrangement.Start, // No spacing between keys
-            ) {
-                // Ctrl key (sticky modifier)
-                ModifierKeyButton(
-                    text = stringResource(R.string.button_key_ctrl),
-                    contentDescription = stringResource(R.string.image_description_toggle_control_character),
-                    modifierLevel = modifierState.ctrlState,
-                    onClick = withHapticFeedback(onCtrlPress),
-                )
-
-                // Alt key (sticky modifier)
-                ModifierKeyButton(
-                    text = stringResource(R.string.button_key_alt),
-                    contentDescription = stringResource(R.string.image_description_toggle_alt_key),
-                    modifierLevel = modifierState.altState,
-                    onClick = withHapticFeedback(onAltPress),
-                )
-
-                // Esc key
-                KeyButton(
-                    text = stringResource(R.string.button_key_esc),
-                    contentDescription = stringResource(R.string.image_description_send_escape_character),
-                    onClick = withHapticFeedback(onEscPress),
-                )
-
-                // Tab key
-                KeyButton(
-                    text = "⇥", // Tab symbol
-                    contentDescription = stringResource(R.string.image_description_send_tab_character),
-                    onClick = withHapticFeedback(onTabPress),
-                )
-
-                // Arrow keys (repeatable)
-                RepeatableKeyButton(
-                    icon = Icons.Default.KeyboardArrowUp,
-                    contentDescription = stringResource(R.string.image_description_up),
-                    onPress = withHapticFeedback { onKeyPress(VTermKey.UP) },
-                )
-
-                RepeatableKeyButton(
-                    icon = Icons.Default.KeyboardArrowDown,
-                    contentDescription = stringResource(R.string.image_description_down),
-                    onPress = withHapticFeedback { onKeyPress(VTermKey.DOWN) },
-                )
-
-                RepeatableKeyButton(
-                    icon = Icons.Default.KeyboardArrowLeft,
-                    contentDescription = stringResource(R.string.image_description_left),
-                    onPress = withHapticFeedback { onKeyPress(VTermKey.LEFT) },
-                )
-
-                RepeatableKeyButton(
-                    icon = Icons.Default.KeyboardArrowRight,
-                    contentDescription = stringResource(R.string.image_description_right),
-                    onPress = withHapticFeedback { onKeyPress(VTermKey.RIGHT) },
-                )
-
-                // Home/End
-                KeyButton(
-                    text = stringResource(R.string.button_key_home),
-                    contentDescription = null,
-                    onClick = withHapticFeedback { onKeyPress(VTermKey.HOME) },
-                )
-
-                KeyButton(
-                    text = stringResource(R.string.button_key_end),
-                    contentDescription = null,
-                    onClick = withHapticFeedback { onKeyPress(VTermKey.END) },
-                )
-
-                // Page Up/Down
-                KeyButton(
-                    text = stringResource(R.string.button_key_pgup),
-                    contentDescription = null,
-                    onClick = withHapticFeedback { onKeyPress(VTermKey.PAGEUP) },
-                )
-
-                KeyButton(
-                    text = stringResource(R.string.button_key_pgdn),
-                    contentDescription = null,
-                    onClick = withHapticFeedback { onKeyPress(VTermKey.PAGEDOWN) },
-                )
-
-                // Function keys F1-F12
-                KeyButton(
-                    text = stringResource(R.string.button_key_f1),
-                    contentDescription = null,
-                    onClick = withHapticFeedback { onKeyPress(VTermKey.FUNCTION_1) },
-                )
-
-                KeyButton(
-                    text = stringResource(R.string.button_key_f2),
-                    contentDescription = null,
-                    onClick = withHapticFeedback { onKeyPress(VTermKey.FUNCTION_2) },
-                )
-
-                KeyButton(
-                    text = stringResource(R.string.button_key_f3),
-                    contentDescription = null,
-                    onClick = withHapticFeedback { onKeyPress(VTermKey.FUNCTION_3) },
-                )
-
-                KeyButton(
-                    text = stringResource(R.string.button_key_f4),
-                    contentDescription = null,
-                    onClick = withHapticFeedback { onKeyPress(VTermKey.FUNCTION_4) },
-                )
-
-                KeyButton(
-                    text = stringResource(R.string.button_key_f5),
-                    contentDescription = null,
-                    onClick = withHapticFeedback { onKeyPress(VTermKey.FUNCTION_5) },
-                )
-
-                KeyButton(
-                    text = stringResource(R.string.button_key_f6),
-                    contentDescription = null,
-                    onClick = withHapticFeedback { onKeyPress(VTermKey.FUNCTION_6) },
-                )
-
-                KeyButton(
-                    text = stringResource(R.string.button_key_f7),
-                    contentDescription = null,
-                    onClick = withHapticFeedback { onKeyPress(VTermKey.FUNCTION_7) },
-                )
-
-                KeyButton(
-                    text = stringResource(R.string.button_key_f8),
-                    contentDescription = null,
-                    onClick = withHapticFeedback { onKeyPress(VTermKey.FUNCTION_8) },
-                )
-
-                KeyButton(
-                    text = stringResource(R.string.button_key_f9),
-                    contentDescription = null,
-                    onClick = withHapticFeedback { onKeyPress(VTermKey.FUNCTION_9) },
-                )
-
-                KeyButton(
-                    text = stringResource(R.string.button_key_f10),
-                    contentDescription = null,
-                    onClick = withHapticFeedback { onKeyPress(VTermKey.FUNCTION_10) },
-                )
-
-                KeyButton(
-                    text = stringResource(R.string.button_key_f11),
-                    contentDescription = null,
-                    onClick = withHapticFeedback { onKeyPress(VTermKey.FUNCTION_11) },
-                )
-
-                KeyButton(
-                    text = stringResource(R.string.button_key_f12),
-                    contentDescription = null,
-                    onClick = withHapticFeedback { onKeyPress(VTermKey.FUNCTION_12) },
-                )
+                    .fillMaxWidth()
+                    .height(TERMINAL_KEYBOARD_HEIGHT_DP.dp)
+                    .testTag("terminal_keyboard_pager"),
+            ) { pageIndex ->
+                val page = layout.pages.getOrNull(pageIndex) ?: return@HorizontalPager
+                Column(modifier = Modifier.fillMaxSize()) {
+                    page.rows.take(TerminalKeyboardPage.ROW_COUNT).forEach { row ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(TERMINAL_KEYBOARD_ROW_HEIGHT_DP.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Start,
+                        ) {
+                            row.forEach { ref ->
+                                TerminalKeyboardKey(
+                                    ref = ref,
+                                    customKeys = customKeysById,
+                                    modifierState = modifierState,
+                                    imeVisible = imeVisible,
+                                    isComposeModeActive = isComposeModeActive,
+                                    showComposeKey = showImeToggleKey,
+                                    onCtrlPress = withHapticFeedback(onCtrlPress),
+                                    onAltPress = withHapticFeedback(onAltPress),
+                                    onEscPress = withHapticFeedback(onEscPress),
+                                    onTabPress = withHapticFeedback(onTabPress),
+                                    onKeyPress = withHapticFeedback { onKeyPress(it) },
+                                    onTextPress = withHapticFeedback { onTextPress(it) },
+                                    onCustomKeyPress = withHapticFeedback { onCustomKeyPress(it) },
+                                    onToggleComposeMode = withHapticFeedback {
+                                        onToggleComposeMode()
+                                        onInteraction()
+                                    },
+                                    onToggleIme = withHapticFeedback {
+                                        if (imeVisible) {
+                                            onHideIme()
+                                        } else {
+                                            onShowIme()
+                                        }
+                                        onInteraction()
+                                    },
+                                    onFnPress = {
+                                        coroutineScope.launch {
+                                            val target = if (pagerState.currentPage == 0) {
+                                                1.coerceAtMost(layout.pageCount - 1)
+                                            } else {
+                                                0
+                                            }
+                                            pagerState.animateScrollToPage(target)
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
+                }
             }
+        }
+    }
+}
 
-            // IME toggle key (optional via setting)
-            if (showImeToggleKey) {
-                val imeBackgroundColor = if (isComposeModeActive) {
+@Composable
+private fun TerminalKeyboardKey(
+    ref: TerminalKeyRef,
+    customKeys: Map<String, CustomTerminalKey>,
+    modifierState: ModifierState,
+    imeVisible: Boolean,
+    isComposeModeActive: Boolean,
+    showComposeKey: Boolean,
+    onCtrlPress: () -> Unit,
+    onAltPress: () -> Unit,
+    onEscPress: () -> Unit,
+    onTabPress: () -> Unit,
+    onKeyPress: (Int) -> Unit,
+    onTextPress: (String) -> Unit,
+    onCustomKeyPress: (CustomTerminalKey) -> Unit,
+    onToggleComposeMode: () -> Unit,
+    onToggleIme: () -> Unit,
+    onFnPress: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val customKey = (ref as? TerminalKeyRef.Custom)?.let { customKeys[it.id] }
+    if (customKey != null) {
+        KeyButton(
+            text = customKey.label,
+            contentDescription = customKey.label,
+            onClick = { onCustomKeyPress(customKey) },
+            modifier = modifier,
+        )
+        return
+    }
+
+    val id = (ref as TerminalKeyRef.BuiltIn).id
+    when (id) {
+        TerminalKeyId.CTRL -> ModifierKeyButton(
+            text = stringResource(R.string.button_key_ctrl),
+            contentDescription = stringResource(R.string.image_description_toggle_control_character),
+            modifierLevel = modifierState.ctrlState,
+            onClick = onCtrlPress,
+            modifier = modifier,
+        )
+        TerminalKeyId.ALT -> ModifierKeyButton(
+            text = stringResource(R.string.button_key_alt),
+            contentDescription = stringResource(R.string.image_description_toggle_alt_key),
+            modifierLevel = modifierState.altState,
+            onClick = onAltPress,
+            modifier = modifier,
+        )
+        TerminalKeyId.UP -> RepeatableKeyButton(
+            icon = Icons.Default.KeyboardArrowUp,
+            contentDescription = stringResource(R.string.image_description_up),
+            onPress = { onKeyPress(VTermKey.UP) },
+            modifier = modifier,
+        )
+        TerminalKeyId.DOWN -> RepeatableKeyButton(
+            icon = Icons.Default.KeyboardArrowDown,
+            contentDescription = stringResource(R.string.image_description_down),
+            onPress = { onKeyPress(VTermKey.DOWN) },
+            modifier = modifier,
+        )
+        TerminalKeyId.LEFT -> RepeatableKeyButton(
+            icon = Icons.Default.KeyboardArrowLeft,
+            contentDescription = stringResource(R.string.image_description_left),
+            onPress = { onKeyPress(VTermKey.LEFT) },
+            modifier = modifier,
+        )
+        TerminalKeyId.RIGHT -> RepeatableKeyButton(
+            icon = Icons.Default.KeyboardArrowRight,
+            contentDescription = stringResource(R.string.image_description_right),
+            onPress = { onKeyPress(VTermKey.RIGHT) },
+            modifier = modifier,
+        )
+        TerminalKeyId.ESC -> KeyButton(
+            text = stringResource(R.string.button_key_esc),
+            contentDescription = stringResource(R.string.image_description_send_escape_character),
+            onClick = onEscPress,
+            modifier = modifier,
+        )
+        TerminalKeyId.TAB -> KeyButton(
+            text = "⇥",
+            contentDescription = stringResource(R.string.image_description_send_tab_character),
+            onClick = onTabPress,
+            modifier = modifier,
+        )
+        TerminalKeyId.HOME -> KeyButton(
+            text = stringResource(R.string.button_key_home),
+            contentDescription = null,
+            onClick = { onKeyPress(VTermKey.HOME) },
+            modifier = modifier,
+        )
+        TerminalKeyId.END -> KeyButton(
+            text = stringResource(R.string.button_key_end),
+            contentDescription = null,
+            onClick = { onKeyPress(VTermKey.END) },
+            modifier = modifier,
+        )
+        TerminalKeyId.PGUP -> KeyButton(
+            text = stringResource(R.string.button_key_pgup),
+            contentDescription = null,
+            onClick = { onKeyPress(VTermKey.PAGEUP) },
+            modifier = modifier,
+        )
+        TerminalKeyId.PGDN -> KeyButton(
+            text = stringResource(R.string.button_key_pgdn),
+            contentDescription = null,
+            onClick = { onKeyPress(VTermKey.PAGEDOWN) },
+            modifier = modifier,
+        )
+        TerminalKeyId.FN -> KeyButton(
+            text = stringResource(R.string.button_key_fn),
+            contentDescription = stringResource(R.string.image_description_fn_key),
+            onClick = onFnPress,
+            modifier = modifier,
+        )
+        TerminalKeyId.SLASH -> KeyButton(
+            text = "/",
+            contentDescription = null,
+            onClick = { onTextPress("/") },
+            modifier = modifier,
+        )
+        TerminalKeyId.PIPE -> KeyButton(
+            text = "|",
+            contentDescription = null,
+            onClick = { onTextPress("|") },
+            modifier = modifier,
+        )
+        TerminalKeyId.MINUS -> KeyButton(
+            text = "-",
+            contentDescription = null,
+            onClick = { onTextPress("-") },
+            modifier = modifier,
+        )
+        TerminalKeyId.COMPOSE -> {
+            if (showComposeKey) {
+                val backgroundColor = if (isComposeModeActive) {
                     MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
                 } else {
                     MaterialTheme.colorScheme.surface.copy(alpha = UI_OPACITY)
                 }
-                val imeTextColor = if (isComposeModeActive) {
+                val tint = if (isComposeModeActive) {
                     MaterialTheme.colorScheme.onPrimary
                 } else {
                     MaterialTheme.colorScheme.onSurface
@@ -426,57 +499,103 @@ internal fun TerminalKeyboardContent(
                 KeyButton(
                     text = stringResource(R.string.button_key_ime),
                     contentDescription = stringResource(R.string.image_description_toggle_compose_mode),
-                    onClick = withHapticFeedback {
-                        onToggleComposeMode()
-                        onInteraction()
-                    },
-                    backgroundColor = imeBackgroundColor,
-                    tint = imeTextColor,
+                    onClick = onToggleComposeMode,
+                    backgroundColor = backgroundColor,
+                    tint = tint,
+                    modifier = modifier,
                 )
             }
-
-            // Keyboard toggle button (always visible on right)
-            Surface(
-                onClick = withHapticFeedback {
-                    if (imeVisible) {
-                        onHideIme()
-                    } else {
-                        onShowIme()
-                    }
-                    onInteraction()
-                },
-                modifier = Modifier.size(
-                    width = TERMINAL_KEYBOARD_WIDTH_DP.dp,
-                    height = TERMINAL_KEYBOARD_HEIGHT_DP.dp,
-                ),
-                shape = RectangleShape,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = UI_OPACITY),
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    Icon(
-                        if (imeVisible) Icons.Default.KeyboardHide else Icons.Default.Keyboard,
-                        contentDescription = stringResource(
-                            if (imeVisible) {
-                                R.string.image_description_hide_keyboard
-                            } else {
-                                R.string.image_description_show_keyboard
-                            },
-                        ),
-                        modifier = Modifier.height(TERMINAL_KEYBOARD_CONTENT_SIZE_DP.dp),
-                    )
-                }
-            }
         }
+        TerminalKeyId.KEYBOARD -> KeyButton(
+            icon = terminalKeyIcon(id, imeVisible),
+            contentDescription = stringResource(
+                if (imeVisible) {
+                    R.string.image_description_hide_keyboard
+                } else {
+                    R.string.image_description_show_keyboard
+                },
+            ),
+            onClick = onToggleIme,
+            modifier = modifier,
+        )
+        TerminalKeyId.F1 -> KeyButton(
+            text = stringResource(R.string.button_key_f1),
+            contentDescription = null,
+            onClick = { onKeyPress(VTermKey.FUNCTION_1) },
+            modifier = modifier,
+        )
+        TerminalKeyId.F2 -> KeyButton(
+            text = stringResource(R.string.button_key_f2),
+            contentDescription = null,
+            onClick = { onKeyPress(VTermKey.FUNCTION_2) },
+            modifier = modifier,
+        )
+        TerminalKeyId.F3 -> KeyButton(
+            text = stringResource(R.string.button_key_f3),
+            contentDescription = null,
+            onClick = { onKeyPress(VTermKey.FUNCTION_3) },
+            modifier = modifier,
+        )
+        TerminalKeyId.F4 -> KeyButton(
+            text = stringResource(R.string.button_key_f4),
+            contentDescription = null,
+            onClick = { onKeyPress(VTermKey.FUNCTION_4) },
+            modifier = modifier,
+        )
+        TerminalKeyId.F5 -> KeyButton(
+            text = stringResource(R.string.button_key_f5),
+            contentDescription = null,
+            onClick = { onKeyPress(VTermKey.FUNCTION_5) },
+            modifier = modifier,
+        )
+        TerminalKeyId.F6 -> KeyButton(
+            text = stringResource(R.string.button_key_f6),
+            contentDescription = null,
+            onClick = { onKeyPress(VTermKey.FUNCTION_6) },
+            modifier = modifier,
+        )
+        TerminalKeyId.F7 -> KeyButton(
+            text = stringResource(R.string.button_key_f7),
+            contentDescription = null,
+            onClick = { onKeyPress(VTermKey.FUNCTION_7) },
+            modifier = modifier,
+        )
+        TerminalKeyId.F8 -> KeyButton(
+            text = stringResource(R.string.button_key_f8),
+            contentDescription = null,
+            onClick = { onKeyPress(VTermKey.FUNCTION_8) },
+            modifier = modifier,
+        )
+        TerminalKeyId.F9 -> KeyButton(
+            text = stringResource(R.string.button_key_f9),
+            contentDescription = null,
+            onClick = { onKeyPress(VTermKey.FUNCTION_9) },
+            modifier = modifier,
+        )
+        TerminalKeyId.F10 -> KeyButton(
+            text = stringResource(R.string.button_key_f10),
+            contentDescription = null,
+            onClick = { onKeyPress(VTermKey.FUNCTION_10) },
+            modifier = modifier,
+        )
+        TerminalKeyId.F11 -> KeyButton(
+            text = stringResource(R.string.button_key_f11),
+            contentDescription = null,
+            onClick = { onKeyPress(VTermKey.FUNCTION_11) },
+            modifier = modifier,
+        )
+        TerminalKeyId.F12 -> KeyButton(
+            text = stringResource(R.string.button_key_f12),
+            contentDescription = null,
+            onClick = { onKeyPress(VTermKey.FUNCTION_12) },
+            modifier = modifier,
+        )
     }
 }
 
 /**
  * A button for single-press keys (Ctrl, Esc, Tab, Home, End, PgUp, PgDn, F1-F12)
- * Styled to match the old keyboard layout: rectangular 45dp × 30dp with border
+ * Styled to match the old keyboard layout: rectangular keys that fill the row height.
  */
 @Composable
 private fun KeyButton(
@@ -489,7 +608,7 @@ private fun KeyButton(
     tint: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     val surfaceModifier = modifier
-        .size(width = TERMINAL_KEYBOARD_WIDTH_DP.dp, height = TERMINAL_KEYBOARD_HEIGHT_DP.dp)
+        .fillMaxHeight()
 
     val content: @Composable () -> Unit = {
         Box(
@@ -536,7 +655,6 @@ private fun KeyButton(
 /**
  * A button for repeatable keys (arrow keys)
  * Starts repeating after initial delay when held down
- * Styled to match the old keyboard layout: rectangular 45dp × 30dp with border
  */
 @Composable
 private fun RepeatableKeyButton(
@@ -640,6 +758,29 @@ private fun ModifierKeyButton(
         backgroundColor = backgroundColor,
         tint = textColor,
     )
+}
+
+private const val SHIFTED_FROM = "1234567890-=[];',./\\`"
+private const val SHIFTED_TO = "!@#$%^&*()_+{}:\"<>?|~"
+
+/**
+ * Converts a printable character plus modifiers into the bytes a terminal
+ * expects. Ctrl maps letters and a few symbols to control characters.
+ */
+private fun CustomTerminalKeyAction.Combo.toText(): String {
+    val base = character?.takeIf { it.length == 1 } ?: return ""
+    var ch = base[0]
+    if (shift) {
+        val index = SHIFTED_FROM.indexOf(ch)
+        ch = if (index >= 0) SHIFTED_TO[index] else ch.uppercaseChar()
+    }
+    if (ctrl) {
+        val upper = ch.uppercaseChar()
+        if (upper in 'A'..'Z' || upper in "@[\\]^_?") {
+            ch = (upper.code and 0x1F).toChar()
+        }
+    }
+    return (if (alt) "\u001B" else "") + ch
 }
 
 @Preview(name = "Terminal Keyboard - Default State", showBackground = true)
