@@ -121,6 +121,8 @@
   <string name="pref_fullscreen_title" tools:machine_translated="true">全螢幕</string>
   <string name="pref_fullscreen_summary" tools:machine_translated="true">在控制台中隱藏狀態欄。</string>
   <string name="pref_keyboard_category" tools:machine_translated="true">鍵盤</string>
+  <string name="pref_terminal_english_keyboard_title">預設使用英文鍵盤</string>
+  <string name="pref_terminal_english_keyboard_summary">終端工作階段開始時，要求輸入法改用英文配置；你仍可在輸入法中自行切換語言。</string>
   <string name="pref_shiftfkeys_title" tools:machine_translated="true">Shift 鍵加上數字鍵會變成功能鍵。</string>
   <string name="pref_shiftfkeys_summary" tools:machine_translated="true">在硬體鍵盤上，數字鍵在按住 Shift 鍵時會發送 F1-F10 鍵的訊號。</string>
   <string name="pref_ctrlfkeys_title" tools:machine_translated="true">Ctrl 鍵加上數字鍵，相當於功能鍵。</string>
@@ -515,12 +517,12 @@
   <string name="list_camera_esc_a_description" tools:machine_translated="true">Esc+A</string>
   <string name="list_camera_none_description" tools:machine_translated="true">無</string>
   <string name="list_camera_text_input_description" tools:machine_translated="true">文字輸入</string>
-  <string name="list_menu_export_hosts" tools:machine_translated="true">匯出所有主機</string>
-  <string name="list_menu_import_hosts" tools:machine_translated="true">匯入主機</string>
+  <string name="list_menu_export_hosts" tools:machine_translated="true">匯出主機設定</string>
+  <string name="list_menu_import_hosts" tools:machine_translated="true">匯入主機設定</string>
   <string name="export_hosts_success" tools:machine_translated="true">已匯出 %1$d 個主機和 %2$d 個設定檔。</string>
   <string name="import_hosts_success" tools:machine_translated="true">已匯入 %1$d 個主機（跳過 %2$d 個），以及 %3$d 個設定檔（跳過 %4$d 個）。</string>
-  <string name="export_hosts_failed" tools:machine_translated="true">匯出主機時發生錯誤：%s</string>
-  <string name="import_hosts_failed" tools:machine_translated="true">匯入主機失敗：%s</string>
+  <string name="export_hosts_failed" tools:machine_translated="true">匯出主機設定時發生錯誤：%s</string>
+  <string name="import_hosts_failed" tools:machine_translated="true">匯入主機設定失敗：%s</string>
   <string name="shortcut_customize_title" tools:machine_translated="true">自訂快捷方式</string>
   <string name="shortcut_icon_color" tools:machine_translated="true">圖示顏色</string>
   <string name="shortcut_icon_style" tools:machine_translated="true">圖示樣式</string>

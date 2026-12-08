@@ -1508,10 +1508,10 @@
 	<string name="list_camera_text_input_description">Text input</string>
 
 	<!-- Host export/import menu items -->
-	<!-- Menu item to export all hosts to a JSON file -->
-	<string name="list_menu_export_hosts">Export Hosts</string>
-	<!-- Menu item to import hosts from a JSON file -->
-	<string name="list_menu_import_hosts">Import Hosts</string>
+	<!-- Menu item to export host configurations (hosts, profiles, port forwards, automation) to a JSON file -->
+	<string name="list_menu_export_hosts">Export Host Configs</string>
+	<!-- Menu item to import host configurations from a JSON file -->
+	<string name="list_menu_import_hosts">Import Host Configs</string>
 
 	<!-- Host export/import messages -->
 	<!-- Success message shown after exporting hosts to a file. Parameters: %1$d = host count, %2$d = profile count -->
@@ -1519,9 +1519,9 @@
 	<!-- Success message shown after importing hosts from a file. Parameters: %1$d = hosts imported, %2$d = hosts skipped, %3$d = profiles imported, %4$d = profiles skipped -->
 	<string name="import_hosts_success">Imported %1$d hosts (%2$d skipped) and %3$d profiles (%4$d skipped)</string>
 	<!-- Error message when host export fails -->
-	<string name="export_hosts_failed">Failed to export hosts: %s</string>
+	<string name="export_hosts_failed">Failed to export host configs: %s</string>
 	<!-- Error message when host import fails -->
-	<string name="import_hosts_failed">Failed to import hosts: %s</string>
+	<string name="import_hosts_failed">Failed to import host configs: %s</string>
 	<!-- Error shown when an imported JSON file exceeds the safe size limit. -->
 	<string name="import_json_file_too_large">JSON file is too large to import (maximum 8 MB)</string>
 	<!-- Error shown when a selected import file cannot be opened. -->

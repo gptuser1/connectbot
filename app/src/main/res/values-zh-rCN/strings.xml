@@ -122,6 +122,8 @@
   <string name="pref_keyboard_layout_title">键盘布局</string>
   <string name="pref_keyboard_layout_summary">两行分页显示并调整按键位置</string>
   <string name="pref_keyboard_layout_hint">点按一个键，再点另一个键换位，或点 + 移到该行。</string>
+  <string name="pref_terminal_english_keyboard_title">默认使用英文键盘</string>
+  <string name="pref_terminal_english_keyboard_summary">终端会话开始时，请求输入法切换到英文布局。你仍可在输入法中自行切换语言。</string>
   <string name="pref_shiftfkeys_title">使用 Shift + 数字键作为功能键（F键）</string>
   <string name="pref_shiftfkeys_summary">在硬件键盘上，使用 Shift 键和数字键组合发送 F1-F10</string>
   <string name="pref_ctrlfkeys_title">使用 Ctrl + 数字键作为功能键（F键）</string>
@@ -526,12 +528,12 @@
   <string name="list_camera_esc_a_description">Esc+A</string>
   <string name="list_camera_none_description">无</string>
   <string name="list_camera_text_input_description">文本输入</string>
-  <string name="list_menu_export_hosts">导出主机列表</string>
-  <string name="list_menu_import_hosts">导入主机</string>
+  <string name="list_menu_export_hosts">导出主机配置</string>
+  <string name="list_menu_import_hosts">导入主机配置</string>
   <string name="export_hosts_success">已导出 %1$d 个主机和 %2$d 个配置</string>
   <string name="import_hosts_success">已导入 %1$d 个主机（跳过 %2$d 个）和 %3$d 个配置（跳过 %4$d 个）</string>
-  <string name="export_hosts_failed">无法导出主机列表：%s</string>
-  <string name="import_hosts_failed">导入主机失败：%s</string>
+  <string name="export_hosts_failed">无法导出主机配置：%s</string>
+  <string name="import_hosts_failed">导入主机配置失败：%s</string>
   <string name="shortcut_customize_title">自定义快捷方式</string>
   <string name="shortcut_icon_color">图标颜色</string>
   <string name="shortcut_icon_style">图标样式</string>
