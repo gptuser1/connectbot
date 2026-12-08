@@ -219,7 +219,7 @@ object TerminalKeyboardLayoutStore {
                 val rows = mutableListOf<List<TerminalKeyRef>>()
                 for (rowIndex in 0 until TerminalKeyboardPage.ROW_COUNT) {
                     if (rowIndex >= rowsJson.length()) {
-                        rows += emptyList()
+                        rows.add(emptyList())
                         continue
                     }
                     val rowJson = rowsJson.getJSONArray(rowIndex)

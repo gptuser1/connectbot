@@ -264,10 +264,14 @@ internal fun TerminalKeyboardContent(
     val view = LocalView.current
     var fnOverlayVisible by remember { mutableStateOf(false) }
 
-    fun withHapticFeedback(action: () -> Unit): () -> Unit = {
+    fun haptic() {
         if (bumpyArrows) {
             view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         }
+    }
+
+    fun withHapticFeedback(action: () -> Unit): () -> Unit = {
+        haptic()
         action()
     }
 
@@ -351,9 +355,18 @@ internal fun TerminalKeyboardContent(
                                     onAltPress = withHapticFeedback(onAltPress),
                                     onEscPress = withHapticFeedback(onEscPress),
                                     onTabPress = withHapticFeedback(onTabPress),
-                                    onKeyPress = withHapticFeedback { onKeyPress(it) },
-                                    onTextPress = withHapticFeedback { onTextPress(it) },
-                                    onCustomKeyPress = withHapticFeedback { onCustomKeyPress(it) },
+                                    onKeyPress = { key ->
+                                        haptic()
+                                        onKeyPress(key)
+                                    },
+                                    onTextPress = { text ->
+                                        haptic()
+                                        onTextPress(text)
+                                    },
+                                    onCustomKeyPress = { customKey ->
+                                        haptic()
+                                        onCustomKeyPress(customKey)
+                                    },
                                     onToggleComposeMode = withHapticFeedback {
                                         onToggleComposeMode()
                                         onInteraction()
