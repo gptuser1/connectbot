@@ -287,16 +287,6 @@ internal fun TerminalKeyboardContent(
         }
     }
 
-    // Briefly flash the function key overlay on first appearance
-    LaunchedEffect(playAnimation) {
-        if (playAnimation) {
-            delay(100)
-            fnOverlayVisible = true
-            delay(800)
-            fnOverlayVisible = false
-        }
-    }
-
     Surface(
         modifier = modifier
             .pointerInput(Unit) {
